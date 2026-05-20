@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard de Agendamentos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.47.0/tabler-icons.min.css">
+<style>
+  :root {
+    --bg: #0f1117;
+    --bg2: #181c26;
+    --bg3: #1f2433;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.14);
+    --text1: #ffffff;
+    --text2: #d0d4e0;
+    --text3: #9098b0;
+    --green: #2dd4a0;
+    --green-dim: rgba(45,212,160,0.13);
+    --blue: #5b9cf6;
+    --blue-dim: rgba(91,156,246,0.13);
+    --orange: #fb923c;
+    --orange-dim: rgba(251,146,60,0.13);
+    --purple: #c4b5fd;
+    --purple-dim: rgba(196,181,253,0.13);
+    --amber: #fcd34d;
+    --amber-dim: rgba(252,211,77,0.12);
+    --r: 10px;
+    --r-sm: 6px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text1); font-family: 'DM Sans', sans-serif; min-height: 100vh; }
+
+  /* LAYOUT */
+  .app { display: grid; grid-template-rows: auto 1fr; min-height: 100vh; }
+  .header { background: var(--bg2); border-bottom: 1px solid var(--border); padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .header-left { display: flex; align-items: center; gap: 12px; }
+  .header-icon { width: 36px; height: 36px; background: var(--green-dim); border-radius: var(--r-sm); display: flex; align-items: center; justify-content: center; color: var(--green); font-size: 18px; }
+  .header h1 { font-size: 15px; font-weight: 600; color: var(--text1); letter-spacing: -0.01em; }
+  .header p { font-size: 12px; color: var(--text2); margin-top: 1px; }
+  .live-badge { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--green); background: var(--green-dim); padding: 4px 10px; border-radius: 20px; }
+  .live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+  .content { display: grid; grid-template-columns: 280px 1fr; height: calc(100vh - 65px); overflow: hidden; }
+
+  /* SIDEBAR */
+  .sidebar { background: var(--bg2); border-right: 1px solid var(--border); display: flex; flex-direction: column; overflow-y: auto; }
+  .sidebar-section { padding: 16px; border-bottom: 1px solid var(--border); }
+  .sidebar-label { font-size: 10px; font-weight: 600; color: #ffffff; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 10px; }
+
+  /* Month filter */
+  .month-pills { display: flex; flex-direction: column; gap: 2px; }
+  .month-pill { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border-radius: var(--r-sm); cursor: pointer; transition: background .15s; border: none; background: transparent; color: var(--text2); font-family: 'DM Sans', sans-serif; font-size: 13px; width: 100%; text-align: left; }
+  .month-pill:hover { background: var(--bg3); color: var(--text1); }
+  .month-pill.active { background: var(--green-dim); color: var(--green); font-weight: 500; }
+  .month-count { font-size: 10px; background: var(--bg3); padding: 2px 6px; border-radius: 10px; color: var(--text3); font-family: 'DM Mono', monospace; }
+  .month-pill.active .month-count { background: rgba(45,212,160,0.2); color: var(--green); }
+
+  /* Calendar */
+  .cal-grid { display: grid; grid-template-columns: repeat(7,1fr); gap: 2px; }
+  .cal-head { font-size: 9px; font-weight: 600; color: var(--text3); text-align: center; padding: 3px 0; text-transform: uppercase; }
+  .cal-day { font-size: 11px; text-align: center; padding: 5px 2px; border-radius: 4px; cursor: pointer; color: var(--text3); line-height: 1; font-family: 'DM Mono', monospace; border: none; background: transparent; width: 100%; transition: background .15s; }
+  .cal-day.other-month { opacity: 0; pointer-events: none; }
+  .cal-day.has-data { color: var(--text2); }
+  .cal-day.has-data::after { content: ''; display: block; width: 3px; height: 3px; border-radius: 50%; background: var(--green); margin: 2px auto 0; opacity: .6; }
+  .cal-day:hover:not(.other-month) { background: var(--bg3); color: var(--text1); }
+  .cal-day.selected { background: var(--green) !important; color: #071a12 !important; font-weight: 600; }
+  .cal-day.selected::after { display: none; }
+  .cal-day.today-mark { color: var(--blue); }
+
+  /* Main panel */
+  .main { overflow-y: auto; padding: 20px; background: var(--bg); display: flex; flex-direction: column; gap: 16px; }
+
+  /* Day nav */
+  .day-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .day-title { font-size: 20px; font-weight: 600; color: var(--text1); letter-spacing: -.02em; }
+  .day-sub { font-size: 12px; color: var(--text2); margin-top: 2px; }
+  .nav-btns { display: flex; gap: 6px; }
+  .nav-btn { background: var(--bg2); border: 1px solid var(--border2); color: var(--text2); border-radius: var(--r-sm); padding: 6px 12px; cursor: pointer; font-size: 13px; transition: all .15s; font-family: 'DM Sans', sans-serif; }
+  .nav-btn:hover { background: var(--bg3); color: var(--text1); border-color: var(--border2); }
+
+  /* Metrics */
+  .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .metric { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--r); padding: 14px 16px; position: relative; overflow: hidden; }
+  .metric::before { content:''; position:absolute; inset:0; opacity:.04; }
+  .metric-lbl { font-size: 11px; color: #d0d4e0; display: flex; align-items: center; gap: 5px; margin-bottom: 8px; }
+  .metric-val { font-size: 32px; font-weight: 600; letter-spacing: -.03em; line-height: 1; font-family: 'DM Mono', monospace; }
+  .metric-sub { font-size: 10px; color: var(--text3); margin-top: 4px; }
+  .metric.green .metric-val { color: var(--green); }
+  .metric.blue .metric-val { color: var(--blue); }
+  .metric.orange .metric-val { color: var(--orange); }
+  .metric.purple .metric-val { color: var(--purple); }
+
+  /* Two-col */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+  /* Card */
+  .card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--r); padding: 16px; }
+  .card-hd { font-size: 10px; font-weight: 600; color: #ffffff; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+  .card-hd i { font-size: 14px; }
+
+  /* Timeline */
+  .timeline { display: flex; flex-direction: column; gap: 6px; }
+  .slot { display: grid; grid-template-columns: 44px 3px 1fr auto; gap: 10px; align-items: center; padding: 9px 10px; border-radius: var(--r-sm); border: 1px solid var(--border); transition: border-color .15s; }
+  .slot:hover { border-color: var(--border2); background: var(--bg3); }
+  .slot-time { font-size: 11px; font-weight: 500; color: var(--text3); font-family: 'DM Mono', monospace; }
+  .slot-bar { width: 3px; border-radius: 2px; align-self: stretch; min-height: 28px; }
+  .slot-curso { font-size: 12px; font-weight: 500; color: #ffffff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
+  .slot-tags { display: flex; gap: 4px; margin-top: 3px; flex-wrap: wrap; }
+  .tag { font-size: 10px; padding: 2px 7px; border-radius: 12px; font-weight: 500; display: inline-flex; align-items: center; gap: 3px; }
+  .tag i { font-size: 10px; }
+  .tag-nb { background: var(--green-dim); color: var(--green); }
+  .tag-tv { background: var(--blue-dim); color: var(--blue); }
+  .tag-tr { background: var(--orange-dim); color: var(--orange); }
+  .tag-loc { background: var(--amber-dim); color: var(--amber); }
+  .slot-sala { font-size: 10px; color: #ffffff; text-align: right; min-width: 70px; font-family: 'DM Mono', monospace; }
+
+  /* Salas */
+  .salas-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+  .sala-card { background: var(--bg3);  border: 1px solid var(--border); border-radius: var(--r-sm); padding: 10px 12px; }
+  .sala-name { font-size: 11px; font-weight: 600; color: #ffffff; margin-bottom: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sala-rec { font-size: 10px; color: var(--text2); display: flex; align-items: center; gap: 4px; margin-bottom: 2px; }
+  .sala-rec strong { color: var(--text1); }
+  .sala-rec i { font-size: 11px; }
+  .badge-loc { font-size: 9px; background: var(--amber-dim); color: var(--amber); padding: 1px 4px; border-radius: 4px; margin-left: 2px; }
+  .sala-curso { font-size: 9px; color: var(--text3); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: 'DM Mono', monospace; }
+
+  /* Empty */
+  .empty { text-align: center; padding: 32px 16px; color: var(--text3); font-size: 13px; }
+  .empty i { font-size: 28px; display: block; margin-bottom: 8px; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+
+  .sala-zoom { font-size: 10px; }
+  .sala-zoom span { color: var(--text2); }
+  .sala-zoom strong { color: var(--text1); font-weight: 600; }
+  .sala-card-tr { border-top: 2px solid rgba(209,79,0,0.25); }
+
+  @media (max-width: 900px) {
+    .content { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+    .sidebar { max-height: 260px; flex-direction: row; overflow-x: auto; overflow-y: hidden; flex-wrap: nowrap; }
+    .sidebar-section { flex-shrink: 0; border-bottom: none; border-right: 1px solid var(--border); min-width: 180px; }
+    .metrics { grid-template-columns: repeat(2,1fr); }
+    .two-col { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="header">
+    <div class="header-left">
+      <div class="header-icon"><i class="ti ti-calendar-event"></i></div>
+      <div>
+        <h1>Dashboard de Agendamentos</h1>
+        <p>Agendamento de Recursos Extras — Aulas</p>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <span id="last-update" style="font-size:11px;color:var(--text3)"></span>
+      <div class="live-badge" id="live-badge"><span class="live-dot"></span>Ao vivo</div>
+    </div>
+  </header>
+
+  <div class="content">
+    <aside class="sidebar">
+      <div class="sidebar-section">
+        <div class="sidebar-label">Mês</div>
+        <div class="month-pills" id="month-pills"></div>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-label">Calendário</div>
+        <div class="cal-grid" id="cal-grid"></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="day-nav">
+        <div>
+          <div class="day-title" id="day-title">Carregando…</div>
+          <div class="day-sub" id="day-sub"></div>
+        </div>
+        <div class="nav-btns">
+          <button class="nav-btn" onclick="changeDay(-1)"><i class="ti ti-chevron-left"></i></button>
+          <button class="nav-btn" onclick="goToday()">Hoje</button>
+          <button class="nav-btn" onclick="changeDay(1)"><i class="ti ti-chevron-right"></i></button>
+        </div>
+      </div>
+
+      <div class="metrics" id="metrics"></div>
+
+      <div class="card">
+        <div class="card-hd"><i class="ti ti-clock"></i>Linha do tempo — horários de início</div>
+        <div class="timeline" id="timeline"><div class="empty"><i class="ti ti-loader" style="animation:spin 1s linear infinite"></i>Buscando dados…</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-hd"><i class="ti ti-door"></i>Salas e recursos do dia</div>
+        <div class="salas-grid" id="salas"></div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<style>
+@keyframes spin { to { transform: rotate(360deg); } }
+.zoom-aulas { margin-top:5px; display:flex; flex-wrap:wrap; gap:3px; }
+.zoom-aula-tag { font-size:9px; background:rgba(91,156,246,0.15); color:var(--blue); padding:2px 6px; border-radius:6px; white-space:nowrap; }
+</style>
+
+<script>
+const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRTxTLVJgpNnRxhBdW5bJwsWAvRqJGqt8zICMjM7_-V8V52_-M1V5IwFWEMuazB-hk1s8WQ1PufES0Z/pub?gid=376204378&single=true&output=csv';
+
+// ── Constants ──────────────────────────────────────────────────────────────
+const MONTHS_PT  = {janeiro:1,fevereiro:2,'março':3,abril:4,maio:5,junho:6,julho:7,agosto:8,setembro:9,outubro:10,novembro:11,dezembro:12};
+const MONTH_LABELS = {1:'Janeiro',2:'Fevereiro',3:'Março',4:'Abril',5:'Maio',6:'Junho',7:'Julho',8:'Agosto',9:'Setembro',10:'Outubro',11:'Novembro',12:'Dezembro'};
+const WEEKDAY_FULL = ['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'];
+const WEEKDAY_SHORT = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+const COLORS = ['#2dd4a0','#5b9cf6','#c4b5fd','#fb923c','#fcd34d','#f472b6','#34d399','#60a5fa'];
+const RECURSOS_VALIDOS = ['notebook','tv extra','transmissão','transmissao'];
+
+// ── State ──────────────────────────────────────────────────────────────────
+let allRows   = [];   // parsed rows from sheet
+let byDate    = {};   // { "YYYY-MM-DD": [rows] }
+let availYMs  = {};   // { "YYYY-MM": dayCount }
+let selectedDate  = todayISO();
+let selectedMonth = selectedDate.slice(0,7);
+
+function todayISO() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+// ── CSV fetch & parse ──────────────────────────────────────────────────────
+async function fetchSheet() {
+  const badge = document.getElementById('live-badge');
+  badge.innerHTML = '<span class="live-dot" style="background:#fcd34d"></span>Atualizando…';
+
+  // Published CSV URL — no CORS issues
+  const urls = [
+    `https://docs.google.com/spreadsheets/d/e/2PACX-1vRTxTLVJgpNnRxhBdW5bJwsWAvRqJGqt8zICMjM7_-V8V52_-M1V5IwFWEMuazB-hk1s8WQ1PufES0Z/pub?gid=376204378&single=true&output=csv`,
+  ];
+
+  let lastError = null;
+  for (const url of urls) {
+    try {
+      const resp = await fetch(url, { mode: 'cors', cache: 'no-cache' });
+      if (!resp.ok) { lastError = new Error('HTTP ' + resp.status); continue; }
+      const text = await resp.text();
+      if (!text || text.trim().startsWith('<')) { lastError = new Error('HTML response'); continue; }
+      parseRows(text);
+      badge.innerHTML = '<span class="live-dot"></span>Ao vivo';
+      document.getElementById('last-update').textContent =
+        'Atualizado às ' + new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+      return;
+    } catch(e) { lastError = e; }
+  }
+
+  // All URLs failed
+  badge.innerHTML = '<span class="live-dot" style="background:#fb923c"></span>Offline';
+  document.getElementById('last-update').textContent = 'Verifique o compartilhamento da planilha';
+  console.error('fetchSheet failed:', lastError);
+}
+
+function parseCSVLine(line) {
+  const cols = []; let cur = '', inQ = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (c === '"') { inQ = !inQ; }
+    else if (c === ',' && !inQ) { cols.push(cur.trim()); cur = ''; }
+    else cur += c;
+  }
+  cols.push(cur.trim());
+  return cols;
+}
+
+function parseDate(str) {
+  const m = str && str.match(/(\d+)\s+de\s+(\w+)\s+de\s+(\d{4})/i);
+  if (!m) return null;
+  const mo = MONTHS_PT[m[2].toLowerCase()];
+  if (!mo) return null;
+  return `${m[3]}-${String(mo).padStart(2,'0')}-${String(parseInt(m[1])).padStart(2,'0')}`;
+}
+
+function cleanTime(t) {
+  if (!t) return '';
+  // strip seconds if present
+  return t.replace(/^(\d+:\d+):\d+$/, '$1');
+}
+
+function parseRows(csv) {
+  const lines = csv.split('\n');
+  const rows = []; const seen = new Set();
+  for (const line of lines) {
+    if (!line.trim()) continue;
+    const row = parseCSVLine(line);
+    if (row.length < 9) continue;
+    const recurso = row[8].replace(/^"|"$/g,'').trim();
+    if (!RECURSOS_VALIDOS.some(r => recurso.toLowerCase().includes(r))) continue;
+    const dateRaw = row[1].replace(/^"|"$/g,'').trim();
+    const dateISO = parseDate(dateRaw);
+    if (!dateISO) continue;
+    const qtdRaw = row[9] ? row[9].replace(/^"|"$/g,'').trim() : '';
+    const qtd = parseInt(qtdRaw) || 1;
+    const locado = recurso.toLowerCase().includes('locado') ? 1 : 0;
+    const ambiente = row[4].replace(/^"|"$/g,'').trim();
+    const curso    = row[5].replace(/^"|"$/g,'').trim();
+    const inicio   = cleanTime(row[6].replace(/^"|"$/g,'').trim());
+    const recursoClean = recurso.replace(/Transmissão\/Gravação/g,'Transmissão');
+    const key = `${dateISO}|${ambiente}|${curso}|${inicio}|${recursoClean}|${qtd}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    rows.push([dateISO, ambiente, curso, inicio, recursoClean, qtd, locado]);
+  }
+
+  allRows = rows;
+  byDate  = {};
+  availYMs = {};
+  for (const r of rows) {
+    const d  = r[0];
+    const ym = d.slice(0,7);
+    if (!byDate[d])  byDate[d]  = [];
+    byDate[d].push(r);
+    availYMs[ym] = (availYMs[ym]||0) + 1;
+  }
+
+  // ensure selected month is valid
+  if (!availYMs[selectedMonth]) {
+    const yms = Object.keys(availYMs).sort();
+    // prefer month containing today
+    const todayYM = todayISO().slice(0,7);
+    selectedMonth = availYMs[todayYM] ? todayYM : yms[yms.length-1] || todayYM;
+  }
+  if (!byDate[selectedDate]) {
+    // find nearest day with data
+    const days = Object.keys(byDate).filter(d=>d.startsWith(selectedMonth)).sort();
+    const todayD = todayISO();
+    if (days.includes(todayD)) selectedDate = todayD;
+    else if (days.length) selectedDate = days[0];
+  }
+
+  renderAll();
+}
+
+// ── Rendering ─────────────────────────────────────────────────────────────
+function renderAll() {
+  renderMonthPills();
+  renderCalendar();
+  renderDay();
+}
+
+function renderMonthPills() {
+  const yms = Object.keys(availYMs).sort();
+  const el  = document.getElementById('month-pills');
+  el.innerHTML = yms.map(ym => {
+    const [y,m] = ym.split('-');
+    const label = `${MONTH_LABELS[parseInt(m)]} ${y}`;
+    const cnt   = new Set(Object.keys(byDate).filter(d=>d.startsWith(ym))).size;
+    return `<button class="month-pill ${ym===selectedMonth?'active':''}" onclick="selectMonth('${ym}')">
+      ${label}<span class="month-count">${cnt}d</span>
+    </button>`;
+  }).join('');
+}
+
+function selectMonth(ym) {
+  selectedMonth = ym;
+  const days = Object.keys(byDate).filter(d=>d.startsWith(ym)).sort();
+  const todayD = todayISO();
+  if (days.includes(todayD)) selectedDate = todayD;
+  else if (days.length)      selectedDate = days[0];
+  else selectedDate = ym + '-01';
+  renderMonthPills();
+  renderCalendar();
+  renderDay();
+}
+
+function renderCalendar() {
+  const [y,m] = selectedMonth.split('-').map(Number);
+  const daysInMonth = new Date(y, m, 0).getDate();
+  const firstDow    = new Date(y, m-1, 1).getDay();
+  const el = document.getElementById('cal-grid');
+  let html = WEEKDAY_SHORT.map(d=>`<div class="cal-head">${d}</div>`).join('');
+  for (let i=0;i<firstDow;i++) html+=`<div class="cal-day other-month"></div>`;
+  for (let d=1;d<=daysInMonth;d++) {
+    const iso = `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const hasData = !!byDate[iso];
+    const isSel   = iso===selectedDate;
+    const isToday = iso===todayISO();
+    let cls = 'cal-day';
+    if (isSel)       cls += ' selected';
+    else if (hasData) cls += ' has-data';
+    if (isToday && !isSel) cls += ' today-mark';
+    html += `<button class="${cls}" onclick="selectDay('${iso}')">${d}</button>`;
+  }
+  el.innerHTML = html;
+}
+
+function selectDay(iso) {
+  selectedDate = iso;
+  const ym = iso.slice(0,7);
+  if (ym !== selectedMonth) { selectedMonth = ym; renderMonthPills(); }
+  renderCalendar();
+  renderDay();
+}
+
+function changeDay(dir) {
+  const [y,m,d] = selectedDate.split('-').map(Number);
+  const dt = new Date(y,m-1,d+dir);
+  const iso = `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+  selectDay(iso);
+}
+
+function goToday() { selectDay(todayISO()); }
+
+function getMonthLabel(ym) {
+  const [y,m] = ym.split('-');
+  return `${MONTH_LABELS[parseInt(m)]} ${y}`;
+}
+
+function groupSlots(rows) {
+  const map = {};
+  for (const r of rows) {
+    const k = r[1]+'|'+r[2]+'|'+r[3];
+    if (!map[k]) map[k] = {ambiente:r[1],curso:r[2],inicio:r[3],recs:[]};
+    map[k].recs.push(r);
+  }
+  return Object.values(map).sort((a,b)=>(a.inicio||'99').localeCompare(b.inicio||'99'));
+}
+
+function renderDay() {
+  const rows = byDate[selectedDate] || [];
+  const [y,m,d] = selectedDate.split('-').map(Number);
+  const dow = new Date(y,m-1,d).getDay();
+
+  document.getElementById('day-title').textContent =
+    `${d} de ${MONTH_LABELS[m]} de ${y}`;
+  document.getElementById('day-sub').textContent =
+    WEEKDAY_FULL[dow] + (rows.length===0 ? ' — sem agendamentos com recursos' : '');
+
+  // Metrics
+  let nbTotal=0, tvTotal=0, trTotal=0;
+  for (const r of rows) {
+    const rl = r[4].toLowerCase();
+    if (rl.includes('notebook')) nbTotal += r[5];
+    if (rl.includes('tv'))       tvTotal += r[5];
+    if (rl.includes('transmissão')||rl.includes('transmissao')) trTotal++;
+  }
+  const slots = groupSlots(rows);
+  document.getElementById('metrics').innerHTML = `
+    <div class="metric purple"><div class="metric-lbl"><i class="ti ti-calendar-check"></i>Agendamentos</div><div class="metric-val">${slots.length}</div><div class="metric-sub">com recursos</div></div>
+    <div class="metric green"><div class="metric-lbl"><i class="ti ti-device-laptop"></i>Notebooks</div><div class="metric-val">${nbTotal}</div><div class="metric-sub">unidades no dia</div></div>
+    <div class="metric blue"><div class="metric-lbl"><i class="ti ti-device-tv"></i>TV Extra</div><div class="metric-val">${tvTotal}</div><div class="metric-sub">unidades no dia</div></div>
+    <div class="metric orange"><div class="metric-lbl"><i class="ti ti-broadcast"></i>Transmissões</div><div class="metric-val">${trTotal}</div><div class="metric-sub">ao vivo</div></div>
+  `;
+
+  // Timeline
+  const tl = document.getElementById('timeline');
+  if (!slots.length) {
+    tl.innerHTML = `<div class="empty"><i class="ti ti-calendar-off"></i>Nenhum agendamento com recursos neste dia</div>`;
+  } else {
+    tl.innerHTML = slots.map((s,i) => {
+      const color = COLORS[i%COLORS.length];
+      let nbQ=0,nbLoc=false,tvQ=0,hasTr=false;
+      for (const r of s.recs) {
+        const rl=r[4].toLowerCase();
+        if(rl.includes('notebook')){nbQ+=r[5];if(r[6])nbLoc=true;}
+        if(rl.includes('tv'))tvQ+=r[5];
+        if(rl.includes('transmissão')||rl.includes('transmissao'))hasTr=true;
+      }
+      let tags='';
+      if(nbQ>0)  tags+=`<span class="tag tag-nb"><i class="ti ti-device-laptop"></i>Notebook ×${nbQ}${nbLoc?' <span class="tag-loc" style="font-size:9px;background:rgba(252,211,77,.15);color:#fcd34d;padding:1px 4px;border-radius:4px">Locado</span>':''}</span>`;
+      if(tvQ>0)  tags+=`<span class="tag tag-tv"><i class="ti ti-device-tv"></i>TV Extra ×${tvQ}</span>`;
+      if(hasTr)  tags+=`<span class="tag tag-tr"><i class="ti ti-broadcast"></i>Transmissão</span>`;
+      return `<div class="slot">
+        <span class="slot-time">${s.inicio||'—'}</span>
+        <div class="slot-bar" style="background:${color}"></div>
+        <div><div class="slot-curso">${s.curso||'—'}</div><div class="slot-tags">${tags}</div></div>
+        <span class="slot-sala">${s.ambiente}</span>
+      </div>`;
+    }).join('');
+  }
+
+  // Salas
+  const salaMap = {};
+  for (const r of rows) {
+    const sala = r[1];
+    if (!salaMap[sala]) salaMap[sala]={curso:r[2],nb:0,nbLoc:false,tv:0,tr:false};
+    const sd=salaMap[sala], rl=r[4].toLowerCase();
+    if(rl.includes('notebook')){sd.nb+=r[5];if(r[6])sd.nbLoc=true;}
+    if(rl.includes('tv'))sd.tv+=r[5];
+    if(rl.includes('transmissão')||rl.includes('transmissao'))sd.tr=true;
+    if(!sd.curso&&r[2])sd.curso=r[2];
+  }
+  const salasEl = document.getElementById('salas');
+  const salaEntries = Object.entries(salaMap);
+  if (!salaEntries.length) {
+    salasEl.innerHTML=`<div class="empty">Nenhuma sala com recursos hoje</div>`;
+  } else {
+    salasEl.innerHTML = salaEntries.map(([sala,sd]) => {
+      let rec='';
+      if(sd.nb>0) rec+=`<div class="sala-rec"><i class="ti ti-device-laptop" style="color:var(--green)"></i>Notebooks: <strong>${sd.nb}</strong>${sd.nbLoc?'<span class="badge-loc">Locado</span>':''}</div>`;
+      if(sd.tv>0) rec+=`<div class="sala-rec"><i class="ti ti-device-tv" style="color:var(--blue)"></i>TV Extra: <strong>${sd.tv}</strong></div>`;
+      if(sd.tr) {
+        rec+=`<div class="sala-rec"><i class="ti ti-broadcast" style="color:var(--orange)"></i>Transmissão</div>`;
+      }
+      return `<div class="sala-card${sd.tr?' sala-card-tr':''}">
+        <div class="sala-name">${sala}</div>
+        ${rec}
+        ${sd.curso?`<div class="sala-curso">${sd.curso}</div>`:''}
+      </div>`;
+    }).join('');
+  }
+
+}
+
+// ── Zoom Panel ─────────────────────────────────────────────────────────────
+
+// ── Init ───────────────────────────────────────────────────────────────────
+fetchSheet();
+setInterval(fetchSheet, 5 * 60 * 1000); // refresh every 5 min
+</script>
+</body>
+</html>
